@@ -724,23 +724,23 @@ const earthClass = computed(() => {
 })
 const cardGridClass = computed(() => {
   if (!showEarth.value)
-    return 'col-span-1 grid grid-cols-3 md:grid-cols-6 gap-2'
+    return 'col-span-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2'
 
   if (isTiledEarth.value)
     return 'col-span-12 row-start-1 z-9 grid grid-cols-12 auto-rows-[4.75rem] sm:auto-rows-[5rem] md:auto-rows-[5.8rem] gap-2 sm:gap-3'
 
   return hasExtraCards.value
     ? 'h-auto -mt-42 md:mt-0 col-span-12 row-start-3 z-9 md:h-auto md:col-span-6 md:row-start-1 grid grid-cols-12 auto-rows-[5rem] md:auto-rows-[7rem] gap-2'
-    : 'h-42 -mt-42 md:mt-0 col-span-12 row-start-3 z-9 md:h-auto md:col-span-6 md:row-start-1 grid grid-cols-12 grid-rows-2 gap-2'
+    : 'h-auto sm:h-42 -mt-42 md:mt-0 col-span-12 row-start-3 z-9 md:h-auto md:col-span-6 md:row-start-1 grid grid-cols-12 auto-rows-[5.25rem] sm:grid-rows-2 gap-2'
 })
 const cardClass = 'group relative z-10 h-full bg-background/50 border-none hover:bg-background backdrop-blur-sm md:backdrop-blur-none transition-all'
 const cardPositionClasses = [
-  'col-span-4 row-span-1 col-start-1 row-start-1',
-  'col-span-4 row-span-1 col-start-1 row-start-2',
-  'col-span-4 row-span-1 col-start-5 row-start-1',
-  'col-span-4 row-span-1 col-start-5 row-start-2',
-  'col-span-4 row-span-1 col-start-9 row-start-1',
-  'col-span-4 row-span-1 col-start-9 row-start-2',
+  'col-span-6 sm:col-span-4 sm:row-span-1 sm:col-start-1 sm:row-start-1',
+  'col-span-6 sm:col-span-4 sm:row-span-1 sm:col-start-1 sm:row-start-2',
+  'col-span-6 sm:col-span-4 sm:row-span-1 sm:col-start-5 sm:row-start-1',
+  'col-span-6 sm:col-span-4 sm:row-span-1 sm:col-start-5 sm:row-start-2',
+  'col-span-6 sm:col-span-4 sm:row-span-1 sm:col-start-9 sm:row-start-1',
+  'col-span-6 sm:col-span-4 sm:row-span-1 sm:col-start-9 sm:row-start-2',
 ]
 const tiledCardPositionClasses = [
   'col-span-6 sm:col-span-3 row-span-1 sm:col-start-1 row-start-1',
@@ -752,7 +752,7 @@ const tiledCardPositionClasses = [
   'col-span-6 sm:col-span-3 row-span-1 sm:col-start-7 row-start-4 sm:row-start-2',
   'col-span-6 sm:col-span-3 row-span-1 sm:col-start-10 row-start-4 sm:row-start-2',
 ]
-const unitClass = 'text-[11px] md:text-xs font-medium text-muted-foreground truncate'
+const unitClass = 'min-w-0 text-[11px] md:text-xs font-medium text-muted-foreground truncate'
 
 function getCardPositionClass(index: number): string {
   if (!showEarth.value)
@@ -761,7 +761,7 @@ function getCardPositionClass(index: number): string {
   if (isTiledEarth.value)
     return tiledCardPositionClasses[index] ?? 'col-span-6 sm:col-span-3 row-span-1'
 
-  return cardPositionClasses[index] ?? 'col-span-4 row-span-1'
+  return cardPositionClasses[index] ?? 'col-span-6 sm:col-span-4 row-span-1'
 }
 
 function activateCard(card: GeneralMetricCard) {
@@ -835,7 +835,7 @@ onMounted(async () => {
             <span class="text-xs font-medium tracking-wider text-muted-foreground truncate">{{ card.label }}</span>
             <Icon
               :icon="card.icon" :width="20" :height="20"
-              class="shrink-0 text-slate-500/20 group-hover:text-slate-500 transition-colors"
+              class="shrink-0 text-foreground/15 group-hover:text-foreground/50 transition-colors"
             />
           </div>
           <DataTooltip
@@ -851,7 +851,7 @@ onMounted(async () => {
                 class="flex items-baseline gap-1 min-w-0"
                 :style="getMetricSwitchStyle(index)"
               >
-                <span class="text-md md:text-2xl font-bold leading-none tracking-tight truncate">
+                <span class="text-lg sm:text-xl md:text-2xl font-bold leading-none tracking-tight tabular-nums shrink-0">
                   {{ card.value }}
                 </span>
                 <span v-if="card.unit" :class="unitClass">

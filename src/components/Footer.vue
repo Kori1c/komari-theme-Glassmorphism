@@ -2,9 +2,11 @@
 import type { VersionInfo } from '@/utils/api'
 import { computed, onMounted, ref } from 'vue'
 import { DataTooltip } from '@/components/ui/data-tooltip'
+import { useAppStore } from '@/stores/app'
 import { getSharedApi } from '@/utils/api'
 
 const api = getSharedApi()
+const appStore = useAppStore()
 
 const buildVersion = __BUILD_VERSION__
 const buildGitHash = __BUILD_GIT_HASH__
@@ -24,7 +26,11 @@ const formattedServerVersion = computed(() => serverVersion.value?.version ?? ''
 </script>
 
 <template>
-  <footer data-app-footer class="app-footer w-full max-w-[1280px] mx-auto p-4">
+  <footer
+    data-app-footer
+    class="app-footer w-full max-w-[1280px] mx-auto p-4"
+    :class="appStore.visitorInfoEnabled && 'app-footer--with-visitor'"
+  >
     <div class="flex w-full flex-row justify-between gap-4 text-xs text-muted-foreground">
       <div class="flex gap-1 items-center">
         Powered by
@@ -49,7 +55,7 @@ const formattedServerVersion = computed(() => serverVersion.value?.version ?? ''
           :content="`v${buildVersion}\n${buildGitHash}`"
         >
           <a
-            href="https://github.com/towersip/komari-theme-Glassmorphism" target="_blank" rel="noopener noreferrer"
+            href="https://github.com/Kori1c/komari-theme-Glassmorphism" target="_blank" rel="noopener noreferrer"
             class="transition-opacity hover:opacity-80"
           >
             <span class="font-medium text-foreground">Komari Glassmorphism</span>
@@ -68,5 +74,10 @@ const formattedServerVersion = computed(() => serverVersion.value?.version ?? ''
   padding-bottom: calc(1rem + var(--komari-safe-area-bottom, env(safe-area-inset-bottom, 0px)));
   padding-left: max(1rem, env(safe-area-inset-left, 0px));
   padding-left: max(1rem, var(--komari-safe-area-left, env(safe-area-inset-left, 0px)));
+}
+
+.app-footer--with-visitor {
+  padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(3.5rem + var(--komari-safe-area-bottom, env(safe-area-inset-bottom, 0px)));
 }
 </style>

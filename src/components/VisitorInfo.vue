@@ -386,10 +386,7 @@ const siteName = computed(() => appStore.privateFeaturesAllowed ? '尊敬的管�
       data-visitor-compact-bar
       class="visitor-compact-bar fixed left-1/2 z-50 flex w-max -translate-x-1/2
              items-center gap-1.5 rounded-full px-3 py-1.5 md:gap-2 md:px-4
-             bg-white/55 dark:bg-black/50
-             backdrop-blur-md
-             border border-white/40 dark:border-white/10
-             shadow-lg text-[12px] md:text-[13px] select-none whitespace-nowrap"
+             backdrop-blur-md shadow-lg text-[12px] md:text-[13px] select-none whitespace-nowrap"
     >
       <Icon icon="icon-park-outline:earth" :width="14" :height="14" class="text-blue-500 shrink-0" />
       <span class="hidden text-muted-foreground sm:inline">Your IP:</span>
@@ -414,10 +411,7 @@ const siteName = computed(() => appStore.privateFeaturesAllowed ? '尊敬的管�
     <div
       v-if="show && !dismissed"
       class="visitor-detail-card fixed z-50 hidden w-56 overflow-hidden rounded-2xl 2xl:block
-             bg-white/70 dark:bg-neutral-900/70
-             backdrop-blur-xl
-             border border-white/40 dark:border-white/10
-             shadow-2xl"
+             backdrop-blur-xl shadow-2xl"
     >
       <!-- 顶部：头像 + 名字 + 关闭 -->
       <div class="flex items-center justify-between px-4 pt-4 pb-1">
@@ -488,6 +482,12 @@ const siteName = computed(() => appStore.privateFeaturesAllowed ? '尊敬的管�
     100vw - 1.5rem - var(--komari-safe-area-left, env(safe-area-inset-left, 0px)) -
       var(--komari-safe-area-right, env(safe-area-inset-right, 0px))
   );
+  background-color: var(--glass-light-card, rgb(241 245 249 / 0.74));
+  border: 1px solid var(--glass-light-border, rgb(226 232 240 / 0.68));
+  color: var(--glass-light-text, var(--color-foreground));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.65),
+    var(--glass-light-shadow, 0 8px 28px rgb(15 23 42 / 0.16));
 }
 
 .visitor-detail-card {
@@ -500,6 +500,22 @@ const siteName = computed(() => appStore.privateFeaturesAllowed ? '尊敬的管�
     100vw - 1.5rem - var(--komari-safe-area-left, env(safe-area-inset-left, 0px)) -
       var(--komari-safe-area-right, env(safe-area-inset-right, 0px))
   );
+  background-color: var(--glass-light-card, rgb(241 245 249 / 0.74));
+  border: 1px solid var(--glass-light-border, rgb(226 232 240 / 0.68));
+  color: var(--glass-light-text, var(--color-foreground));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.65),
+    var(--glass-light-shadow, 0 12px 34px rgb(15 23 42 / 0.2));
+}
+
+.dark .visitor-compact-bar,
+.dark .visitor-detail-card {
+  background-color: var(--glass-dark-card, rgb(10 14 22 / 0.82));
+  border-color: var(--glass-dark-border, rgb(255 255 255 / 0.18));
+  color: var(--glass-dark-text, var(--color-foreground));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.15),
+    var(--glass-dark-shadow, 0 10px 32px rgb(0 0 0 / 0.5));
 }
 
 @media (min-width: 768px) {

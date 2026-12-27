@@ -595,10 +595,12 @@ const metricCards = computed<MetricCard[]>(() => appStore.detailMetricCardOrder.
           <div :title="item.tooltip" class="flex h-full min-h-10 md:min-h-18 flex-col justify-between gap-3">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-medium tracking-wider text-muted-foreground">{{ item.label }}</span>
-              <Icon :icon="item.icon" :width="20" :height="20" class="text-slate-500/25 transition-colors group-hover:text-slate-500" />
+              <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-foreground/[0.06] text-foreground/50 transition-colors group-hover:bg-foreground/[0.1] group-hover:text-foreground/85">
+                <Icon :icon="item.icon" :width="16" :height="16" />
+              </span>
             </div>
             <div class="min-w-0 space-y-1">
-              <div class="flex min-w-0 items-baseline gap-1 truncate font-semibold leading-none" :class="item.valueClass">
+              <div class="flex min-w-0 items-baseline gap-1 truncate font-semibold leading-none tabular-nums" :class="item.valueClass">
                 <span class="truncate text-base sm:text-2xl">{{ item.value }}</span>
                 <span v-if="item.unit" class="shrink-0 text-[11px] font-medium text-muted-foreground sm:text-xs">{{ item.unit }}</span>
               </div>
@@ -681,7 +683,9 @@ const metricCards = computed<MetricCard[]>(() => appStore.detailMetricCardOrder.
                 <span class="text-xs sm:text-sm">{{ item.label }}</span>
               </div>
               <div class="flex min-w-0 gap-2 items-center">
-                <img v-if="item.label === '操作系统'" :src="getOSImage(data.os)" :alt="getOSName(data.os)" class="size-5 shrink-0">
+                <span v-if="item.label === '操作系统'" class="inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-slate-500/8 dark:bg-white/12">
+                  <img :src="getOSImage(data.os)" :alt="getOSName(data.os)" class="size-3.5 object-contain">
+                </span>
                 <span class="text-xs sm:text-sm break-words">{{ item.value }}</span>
               </div>
             </div>

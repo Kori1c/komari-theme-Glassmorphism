@@ -12,7 +12,7 @@ import { sparklineMarkerPercent, useSparklinePeriodInspect } from '@/composables
 import { useThreeNetPing } from '@/composables/useThreeNetPing'
 import { useAppStore } from '@/stores/app'
 import { formatBytesPerSecondWithConfig, formatBytesWithConfig, formatDateTime, getStatus, getUptimeDays } from '@/utils/helper'
-import { getDiskPercentage, getMemoryPercentage, getTrafficUsed, getTrafficUsedPercentage, hasTrafficLimit } from '@/utils/nodeMetricsHelper'
+import { getDiskPercentage, getMemoryPercentage, getTrafficUsed, getTrafficUsedPercentage, hasTrafficLimit, isHighLoadNode, isTrafficWarningNode } from '@/utils/nodeMetricsHelper'
 import { getOSImage, getOSName } from '@/utils/osImageHelper'
 import { getRegionCode, getRegionDisplayName } from '@/utils/regionHelper'
 import { formatCurrencyValue, formatPriceWithCycle, getDaysUntilExpired, getExpireStatus, getRemainingValue, isFreePrice, parseTags } from '@/utils/tagHelper'
@@ -42,6 +42,7 @@ interface RemainingInfoTag {
   prefix?: string
   value?: string
   unit?: string
+  title?: string
   className?: string
 }
 
@@ -255,10 +256,10 @@ const remainingInfoTags = computed<RemainingInfoTag[]>(() => {
     items.push({ icon: 'tabler:calendar-stats', text: lang === 'zh-CN' ? '长期' : 'Long-term', className: expiryClass })
   }
   else if (lang === 'zh-CN') {
-    items.push({ icon: 'tabler:calendar-stats', prefix: '剩余', value: String(days), unit: '天', className: expiryClass })
+    items.push({ icon: 'tabler:calendar-stats', value: String(days), unit: '天', title: `剩余 ${days} 天`, className: expiryClass })
   }
   else {
-    items.push({ icon: 'tabler:calendar-stats', prefix: 'left', value: String(days), unit: 'days', className: expiryClass })
+    items.push({ icon: 'tabler:calendar-stats', value: String(days), unit: 'd', title: `${days} days left`, className: expiryClass })
   }
 
   if (showPrice.value) {
@@ -271,6 +272,12 @@ const remainingInfoTags = computed<RemainingInfoTag[]>(() => {
 })
 
 const customTags = computed(() => parseTags(props.node.tags))
+const isAlertNode = computed(() =>
+  props.node.online && (
+    isHighLoadNode(props.node, appStore.homeHighLoadThreshold)
+    || isTrafficWarningNode(props.node, appStore.homeTrafficWarningThreshold)
+  ),
+)
 
 function getRegionAltText(region: string): string {
   return getRegionDisplayName(region) || getRegionCode(region)
@@ -286,8 +293,8 @@ function hasRegion(region: string | null | undefined): boolean {
     hoverable
     :size="nodeCardXSize"
     :content-class="nodeCardContentPaddingClass"
-    class="node-card w-full cursor-pointer border-none shadow-[0_0_0_3px] shadow-transparent transition-all duration-200 rounded-xl"
-    :class="[!props.node.online && '!shadow-destructive/30']"
+    class="node-card w-full cursor-pointer border-none transition-all duration-200 rounded-xl"
+    :class="[!props.node.online && 'node-card--offline', isAlertNode && 'node-card--alert']"
     role="button"
     tabindex="0"
     :aria-label="`查看节点 ${props.node.name} 详情`"
@@ -336,7 +343,9 @@ function hasRegion(region: string | null | undefined): boolean {
         >
           <Icon :icon="isFavorite ? 'tabler:star-filled' : 'tabler:star'" width="14" height="14" />
         </button>
-        <img :src="getOSImage(props.node.os)" :alt="getOSName(props.node.os)" class="size-4">
+        <span class="inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-slate-500/8 dark:bg-white/12">
+          <img :src="getOSImage(props.node.os)" :alt="getOSName(props.node.os)" class="size-3.5 object-contain">
+        </span>
         <img
           v-if="hasRegion(props.node.region)"
           :src="`/images/flags/${getRegionCode(props.node.region)}.svg`"
@@ -502,11 +511,11 @@ function hasRegion(region: string | null | undefined): boolean {
           <div class="flex flex-col gap-0.5 rounded-lg bg-slate-500/5 min-w-0 overflow-hidden" :class="nodeCardMetricBoxClass">
             <div class="text-[11px] text-success flex items-center gap-1">
               <Icon icon="tabler:chevron-up" width="11" height="11" />
-              <span class="truncate min-w-0 overflow-hidden">{{ formatBytesPerSecond(props.node.net_out ?? 0) }}</span>
+              <span class="truncate min-w-0 overflow-hidden tabular-nums">{{ formatBytesPerSecond(props.node.net_out ?? 0) }}</span>
             </div>
-            <div class="text-[11px] text-blue-600 flex items-center gap-1">
+            <div class="text-[11px] text-blue-600 dark:text-sky-400 flex items-center gap-1">
               <Icon icon="tabler:chevron-down" width="11" height="11" />
-              <span class="truncate min-w-0 overflow-hidden">{{ formatBytesPerSecond(props.node.net_in ?? 0) }}</span>
+              <span class="truncate min-w-0 overflow-hidden tabular-nums">{{ formatBytesPerSecond(props.node.net_in ?? 0) }}</span>
             </div>
           </div>
 
@@ -514,11 +523,11 @@ function hasRegion(region: string | null | undefined): boolean {
           <div class="flex flex-col gap-0.5 rounded-lg bg-slate-500/5 min-w-0 overflow-hidden" :class="nodeCardMetricBoxClass">
             <div class="text-[11px] text-muted-foreground flex items-center gap-1">
               <Icon icon="tabler:upload" width="11" height="11" />
-              <span class="truncate min-w-0 overflow-hidden">{{ formatBytes(props.node.net_total_up ?? 0) }}</span>
+              <span class="truncate min-w-0 overflow-hidden tabular-nums">{{ formatBytes(props.node.net_total_up ?? 0) }}</span>
             </div>
             <div class="text-[11px] text-muted-foreground flex items-center gap-1">
               <Icon icon="tabler:download" width="11" height="11" />
-              <span class="truncate min-w-0 overflow-hidden">{{ formatBytes(props.node.net_total_down ?? 0) }}</span>
+              <span class="truncate min-w-0 overflow-hidden tabular-nums">{{ formatBytes(props.node.net_total_down ?? 0) }}</span>
             </div>
           </div>
 
@@ -527,6 +536,7 @@ function hasRegion(region: string | null | undefined): boolean {
             <template v-if="remainingInfoTags.length">
               <div
                 v-for="(item, i) in remainingInfoTags" :key="i"
+                :title="item.title"
                 class="text-[11px] flex items-center gap-0.5"
                 :class="item.className ?? 'text-muted-foreground'"
               >

@@ -523,7 +523,7 @@ const nodeCardGridClass = computed(() => {
                   <Input
                     v-model="searchText" placeholder="搜索名称、地区、IP、CPU"
                     aria-label="搜索节点"
-                    class="transition-all border-none shadow-none h-8 bg-background/50 backdrop-blur-xs rounded-md hover:!bg-background/60 focus:!pl-7.5 focus:placeholder:!text-muted-foreground focus:!bg-background/80 focus:!ring-slate-500/10"
+                    class="transition-all border border-white/10 shadow-none h-8 bg-background/40 backdrop-blur-xl rounded-full hover:!bg-background/60 focus:!pl-7.5 focus:placeholder:!text-muted-foreground focus:!bg-background/80 focus:!ring-slate-500/10"
                     :class="searchText ? '!w-full sm:!w-60 !pl-7.5 pr-7 placeholder:!text-muted-foreground' : 'w-8 placeholder:text-transparent focus:!w-52 sm:focus:!w-60'"
                     @keydown.esc.prevent="clearSearch"
                   />
@@ -627,7 +627,10 @@ const nodeCardGridClass = computed(() => {
 }
 
 .home-controls-scroll {
+  padding-right: 14px;
   scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to right, black calc(100% - 14px), transparent 100%);
 }
 
 .home-controls-scroll::-webkit-scrollbar {
