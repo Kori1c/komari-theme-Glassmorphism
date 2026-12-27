@@ -12,9 +12,14 @@ import createGlobe from 'cobe'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useNodeGeoClusters } from '@/composables/useNodeGeoClusters'
 import { useAppStore } from '@/stores/app'
+import { supportsWebGL } from '@/utils/webgl'
 
 const props = defineProps<{
   nodes?: NodeData[]
+}>()
+
+const emit = defineEmits<{
+  webglFallback: []
 }>()
 const appStore = useAppStore()
 
@@ -246,17 +251,37 @@ const { pause: pauseRaf, resume: resumeRaf } = useRafFn(
 function startGlobe() {
   if (!canvasRef.value)
     return
+  if (!supportsWebGL()) {
+    emit('webglFallback')
+    return
+  }
   if (appStore.stopEarth) {
     resetStoppedView()
     triggerStaticRedrawWindow()
   }
-  globe = createGlobe(canvasRef.value, buildInitialOptions())
+  try {
+    globe = createGlobe(canvasRef.value, buildInitialOptions())
+  }
+  catch (error) {
+    console.warn('[NodeEarthCobeGlobe] WebGL unavailable, falling back to tiled map:', error)
+    pauseRaf()
+    emit('webglFallback')
+    return
+  }
   requestAnimationFrame(() => {
     updateGlobeFrame()
     applyLabelStyles()
   })
   if (documentVisibility.value === 'visible')
     resumeRaf()
+}
+
+function handleWebGlContextLost(event: Event) {
+  event.preventDefault()
+  pauseRaf()
+  globe?.destroy()
+  globe = null
+  emit('webglFallback')
 }
 
 async function stopGlobe() {
@@ -370,7 +395,7 @@ function onPointerUp(e: PointerEvent) {
     <canvas
       ref="canvasRef"
       class="earth-globe-canvas absolute inset-0 w-full h-full select-none touch-none cursor-grab active:cursor-grabbing"
-      @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp"
+      @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp" @webglcontextlost="handleWebGlContextLost"
     />
 
     <div

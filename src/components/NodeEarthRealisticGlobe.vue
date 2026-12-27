@@ -10,15 +10,20 @@ import {
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useNodeGeoClusters } from '@/composables/useNodeGeoClusters'
 import { useAppStore } from '@/stores/app'
+import { supportsWebGL } from '@/utils/webgl'
 
 const props = defineProps<{
   nodes?: NodeData[]
 }>()
 
-const EARTH_DAY_TEXTURE = '/images/earth/earth-blue-marble.jpg'
-const EARTH_NIGHT_TEXTURE = '/images/earth/earth-night.jpg'
-const EARTH_BUMP_MAP = '/images/earth/earth-topology.png'
-const EARTH_SPECULAR_MAP = '/images/earth/earth-water.png'
+const emit = defineEmits<{
+  webglFallback: []
+}>()
+
+const EARTH_DAY_TEXTURE = '/images/earth/earth-blue-marble.webp'
+const EARTH_NIGHT_TEXTURE = '/images/earth/earth-night.webp'
+const EARTH_BUMP_MAP = '/images/earth/earth-topology.webp'
+const EARTH_SPECULAR_MAP = '/images/earth/earth-water.webp'
 const CHINA_COORD: [number, number] = [35.8617, 104.1954]
 
 const appStore = useAppStore()
@@ -34,6 +39,8 @@ const shouldRender = computed(() => documentVisibility.value === 'visible' && el
 let globe: GlobeInstance | null = null
 let globeMaterial: MeshPhongMaterial | null = null
 let waterSpecularMap: Texture | null = null
+let contextLostTarget: HTMLCanvasElement | null = null
+let onContextLost: ((event: Event) => void) | null = null
 let loadingGlobe = false
 let destroyed = false
 
@@ -161,6 +168,11 @@ async function startGlobe() {
   if (globe || loadingGlobe || !globeHostRef.value)
     return
 
+  if (!supportsWebGL()) {
+    emit('webglFallback')
+    return
+  }
+
   loadingGlobe = true
   await nextTick()
 
@@ -212,6 +224,13 @@ async function startGlobe() {
     const renderer = globe.renderer()
     renderer.setClearColor(0x000000, 0)
     renderer.domElement.style.background = 'transparent'
+    contextLostTarget = renderer.domElement
+    onContextLost = (event: Event) => {
+      event.preventDefault()
+      stopGlobe()
+      emit('webglFallback')
+    }
+    contextLostTarget.addEventListener('webglcontextlost', onContextLost, false)
 
     const material = globe.globeMaterial()
     if ('shininess' in material) {
@@ -244,12 +263,22 @@ async function startGlobe() {
     if (!shouldRender.value)
       globe.pauseAnimation()
   }
+  catch (error) {
+    console.warn('[NodeEarthRealisticGlobe] WebGL unavailable, falling back to tiled map:', error)
+    stopGlobe()
+    emit('webglFallback')
+  }
   finally {
     loadingGlobe = false
   }
 }
 
 function stopGlobe() {
+  if (contextLostTarget && onContextLost) {
+    contextLostTarget.removeEventListener('webglcontextlost', onContextLost, false)
+    contextLostTarget = null
+    onContextLost = null
+  }
   if (!globe)
     return
 

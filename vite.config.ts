@@ -1,6 +1,6 @@
 import type { Plugin } from 'vite'
 import { execSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { Agent as HttpAgent } from 'node:http'
 import { Agent as HttpsAgent } from 'node:https'
 import { createRequire } from 'node:module'
@@ -154,6 +154,134 @@ function komariThemeZip(): Plugin {
   }
 }
 
+const ICON_NAME_REGEX = /["'`]((?:carbon|icon-park-outline|lucide|simple-icons|tabler):[a-z0-9-]+)["'`]/g
+const SOURCE_FILE_REGEX = /\.(?:vue|ts|js)$/
+const VIRTUAL_ICONIFY_ID = 'virtual:iconify-bundle'
+const RESOLVED_VIRTUAL_ICONIFY_ID = `\0${VIRTUAL_ICONIFY_ID}`
+
+interface IconifyAlias {
+  parent: string
+  [key: string]: unknown
+}
+
+interface IconifySetJson {
+  prefix: string
+  width?: number
+  height?: number
+  left?: number
+  top?: number
+  icons?: Record<string, unknown>
+  aliases?: Record<string, IconifyAlias>
+}
+
+function collectIconNames(dir: string, target: Set<string>): void {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = resolve(dir, entry.name)
+    if (entry.isDirectory()) {
+      collectIconNames(fullPath, target)
+      continue
+    }
+    if (!SOURCE_FILE_REGEX.test(entry.name))
+      continue
+
+    const content = readFileSync(fullPath, 'utf-8')
+    ICON_NAME_REGEX.lastIndex = 0
+    let match = ICON_NAME_REGEX.exec(content)
+    while (match) {
+      if (match[1])
+        target.add(match[1])
+      match = ICON_NAME_REGEX.exec(content)
+    }
+  }
+}
+
+function iconifyLocalBundle(): Plugin {
+  const srcDir = resolve(__dirname, 'src')
+  const iconifyJsonDir = resolve(__dirname, 'node_modules/@iconify/json/json')
+
+  return {
+    name: 'iconify-local-bundle',
+    resolveId(id) {
+      if (id === VIRTUAL_ICONIFY_ID)
+        return RESOLVED_VIRTUAL_ICONIFY_ID
+    },
+    load(id) {
+      if (id !== RESOLVED_VIRTUAL_ICONIFY_ID)
+        return
+
+      const usedIcons = new Set<string>()
+      collectIconNames(srcDir, usedIcons)
+
+      const byPrefix = new Map<string, string[]>()
+      for (const icon of [...usedIcons].sort()) {
+        const [prefix, name] = icon.split(':')
+        if (!prefix || !name)
+          continue
+        const list = byPrefix.get(prefix)
+        if (list)
+          list.push(name)
+        else
+          byPrefix.set(prefix, [name])
+      }
+
+      const collections: Record<string, unknown>[] = []
+      for (const [prefix, names] of byPrefix) {
+        const jsonPath = resolve(iconifyJsonDir, `${prefix}.json`)
+        if (!existsSync(jsonPath)) {
+          console.warn(`[iconify-local-bundle] Missing icon set: ${prefix}`)
+          continue
+        }
+
+        const data = JSON.parse(readFileSync(jsonPath, 'utf-8')) as IconifySetJson
+        const icons: Record<string, unknown> = {}
+        const aliases: Record<string, IconifyAlias> = {}
+
+        for (const name of names) {
+          if (data.icons && Object.hasOwn(data.icons, name)) {
+            icons[name] = data.icons[name]
+            continue
+          }
+
+          if (data.aliases && Object.hasOwn(data.aliases, name)) {
+            let current: string | undefined = name
+            const visited = new Set<string>()
+            let resolved = false
+            while (current && !visited.has(current)) {
+              visited.add(current)
+              if (data.icons && Object.hasOwn(data.icons, current)) {
+                icons[current] = data.icons[current]
+                resolved = true
+                break
+              }
+              const alias: IconifyAlias | undefined = data.aliases[current]
+              if (!alias)
+                break
+              aliases[current] = alias
+              current = alias.parent
+            }
+            if (resolved)
+              continue
+          }
+
+          console.warn(`[iconify-local-bundle] Missing icon: ${prefix}:${name}`)
+        }
+
+        collections.push({
+          prefix: data.prefix,
+          ...(data.width != null ? { width: data.width } : {}),
+          ...(data.height != null ? { height: data.height } : {}),
+          ...(data.left != null ? { left: data.left } : {}),
+          ...(data.top != null ? { top: data.top } : {}),
+          icons,
+          ...(Object.keys(aliases).length > 0 ? { aliases } : {}),
+        })
+      }
+
+      return `export const iconifyCollections = ${JSON.stringify(collections)}\n`
+    },
+  }
+}
+
 export default defineConfig({
   define: {
     __BUILD_VERSION__: JSON.stringify(getThemeVersion()),
@@ -163,6 +291,7 @@ export default defineConfig({
     vue(),
     vueDevTools(),
     tailwindcss(),
+    iconifyLocalBundle(),
     disableKomariPwaInDev(),
     komariThemeZip(),
   ],

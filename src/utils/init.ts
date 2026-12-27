@@ -46,6 +46,7 @@ class InitManager {
   private pollTimer: ReturnType<typeof setTimeout> | null = null
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private unsubscribeWsClose: (() => void) | null = null
+  private visibilityHandler: (() => void) | null = null
   private isPolling = false
   private destroyed = false
   private postFailureCount = 0
@@ -256,6 +257,9 @@ class InitManager {
       this.nodesStore.updateWsState('disconnected', this.config.wsMaxReconnectAttempts)
     }
 
+    // 监听标签页可见性，隐藏时暂停轮询，切回前台时立即补拉
+    this.bindVisibilityListener()
+
     // 开始轮询（作为 WebSocket 的补充或备选方案）
     this.startPolling()
   }
@@ -371,23 +375,53 @@ class InitManager {
     window.$message?.warning('WebSocket 无法连接，尝试回落 POST 模式。')
   }
 
+  private isPageHidden(): boolean {
+    return typeof document !== 'undefined' && document.visibilityState === 'hidden'
+  }
+
+  private bindVisibilityListener(): void {
+    if (typeof document === 'undefined' || this.visibilityHandler)
+      return
+
+    this.visibilityHandler = () => {
+      if (this.destroyed)
+        return
+
+      if (this.isPageHidden()) {
+        this.stopPolling()
+        return
+      }
+
+      this.stopPolling()
+      void this.poll().finally(() => {
+        if (!this.destroyed && !this.isPageHidden())
+          this.scheduleNextPoll()
+      })
+    }
+
+    document.addEventListener('visibilitychange', this.visibilityHandler)
+  }
+
+  private scheduleNextPoll(): void {
+    if (this.destroyed || this.isPageHidden())
+      return
+
+    this.pollTimer = setTimeout(async () => {
+      this.pollTimer = null
+      if (this.destroyed || this.isPageHidden())
+        return
+      await this.poll()
+      if (!this.destroyed && !this.isPageHidden())
+        this.scheduleNextPoll()
+    }, this.getPollInterval())
+  }
+
   /**
    * 开始轮询
    */
   private startPolling(): void {
-    if (this.pollTimer) {
-      clearTimeout(this.pollTimer)
-    }
-
-    const schedulePoll = () => {
-      this.pollTimer = setTimeout(async () => {
-        await this.poll()
-        if (!this.destroyed)
-          schedulePoll()
-      }, this.getPollInterval())
-    }
-
-    schedulePoll()
+    this.stopPolling()
+    this.scheduleNextPoll()
   }
 
   /**
@@ -454,6 +488,10 @@ class InitManager {
   destroy(): void {
     this.destroyed = true
     this.stopPolling()
+    if (this.visibilityHandler && typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.visibilityHandler)
+      this.visibilityHandler = null
+    }
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer)
       this.reconnectTimer = null

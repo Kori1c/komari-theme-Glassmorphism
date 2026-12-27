@@ -1,12 +1,17 @@
+import { addCollection } from '@iconify/vue'
+import { iconifyCollections } from 'virtual:iconify-bundle'
+
+let initialized = false
+
 /**
- * Iconify 集合预注册（可选）
- *
- * 默认行为：`<Icon icon="icon-park-outline:sun" />` 在未注册集合时
- * 会从 https://api.iconify.design 按需拉取单个图标 SVG（带浏览器缓存）。
- *
- * 此函数保留作为未来扩展入口；当前不做预注册，避免把整个
- * 图标集合（每个 1MB+）打进首屏 bundle。
+ * 注册构建时按需提取的本地 Iconify 图标集合，
+ * 避免运行期请求 api.iconify.design，保证离线/内网/严格 CSP 环境可用。
  */
 export async function setupIconify(): Promise<void> {
-  // no-op：交给 @iconify/vue 默认 CDN 加载策略
+  if (initialized)
+    return
+  initialized = true
+
+  for (const collection of iconifyCollections)
+    addCollection(collection)
 }

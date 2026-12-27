@@ -3,3 +3,9 @@
 // 构建时注入的全局常量
 declare const __BUILD_VERSION__: string
 declare const __BUILD_GIT_HASH__: string
+
+declare module 'virtual:iconify-bundle' {
+  import type { IconifyJSON } from '@iconify/vue'
+
+  export const iconifyCollections: IconifyJSON[]
+}
