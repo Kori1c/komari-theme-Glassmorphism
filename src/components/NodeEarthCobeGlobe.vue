@@ -415,12 +415,12 @@ function onPointerUp(e: PointerEvent) {
       class="absolute top-6 md:top-12 left-0 text-[10px] text-muted-foreground pointer-events-none flex gap-2 items-center bg-background/85 shadow-sm ring-1 ring-border/60 rounded px-2 py-0.5"
     >
       <div v-if="onlineServers > 0" class="flex items-center gap-1">
-        <span class="inline-block size-1.5 rounded-full bg-green-600 animate-pulse" />
-        <span class="text-green-600">{{ onlineServers }}</span>
+        <span class="inline-block size-1.5 rounded-full bg-success animate-pulse" />
+        <span class="text-success">{{ onlineServers }}</span>
       </div>
       <div v-if="offlineServers > 0" class="flex items-center gap-1">
-        <span class="inline-block size-1.5 rounded-full bg-yellow-600 animate-pulse" />
-        <span class="text-yellow-600">{{ offlineServers }}</span>
+        <span class="inline-block size-1.5 rounded-full bg-warning animate-pulse" />
+        <span class="text-warning">{{ offlineServers }}</span>
       </div>
     </div>
   </div>

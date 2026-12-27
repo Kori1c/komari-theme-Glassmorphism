@@ -290,7 +290,7 @@ const rootCauseGroups = computed<RootCauseGroup[]>(() => {
 
 function severityClass(severity: RootCauseGroup['severity']): string {
   if (severity === 'critical')
-    return 'border-red-500/30 bg-red-500/8 text-red-600 dark:text-red-400'
+    return 'border-destructive/30 bg-destructive/10 text-destructive'
   if (severity === 'warning')
     return 'border-orange-500/30 bg-orange-500/8 text-orange-600 dark:text-orange-400'
   return 'border-info/25 bg-info/8 text-info'
@@ -319,7 +319,7 @@ function getNodeMetaLine(item: TopologyNodeView): string {
           在线 / 离线
         </div>
         <div class="mt-1 text-2xl font-bold">
-          <span class="text-green-600">{{ totalOnline }}</span> / <span class="text-red-500">{{ totalOffline }}</span>
+          <span class="text-success">{{ totalOnline }}</span> / <span class="text-destructive">{{ totalOffline }}</span>
         </div>
       </CardX>
       <CardX size="small" class="border-none bg-background/50">
@@ -341,15 +341,15 @@ function getNodeMetaLine(item: TopologyNodeView): string {
     </div>
 
     <div class="flex flex-wrap gap-2">
-      <Button size="sm" variant="ghost" class="bg-background/50" :class="activeMode === 'asn' && 'text-green-600 bg-background'" @click="activeMode = 'asn'">
+      <Button size="sm" variant="ghost" class="bg-background/50" :class="activeMode === 'asn' && 'text-selection bg-background'" @click="activeMode = 'asn'">
         <Icon icon="tabler:world-share" width="14" height="14" />
         ASN / BGP 视图
       </Button>
-      <Button size="sm" variant="ghost" class="bg-background/50" :class="activeMode === 'tags' && 'text-green-600 bg-background'" @click="activeMode = 'tags'">
+      <Button size="sm" variant="ghost" class="bg-background/50" :class="activeMode === 'tags' && 'text-selection bg-background'" @click="activeMode = 'tags'">
         <Icon icon="tabler:git-branch" width="14" height="14" />
         标签上游视图
       </Button>
-      <Button size="sm" variant="ghost" class="bg-background/50" :class="activeMode === 'rootcause' && 'text-green-600 bg-background'" @click="activeMode = 'rootcause'">
+      <Button size="sm" variant="ghost" class="bg-background/50" :class="activeMode === 'rootcause' && 'text-selection bg-background'" @click="activeMode = 'rootcause'">
         <Icon icon="tabler:alert-triangle" width="14" height="14" />
         根因分组
       </Button>
@@ -401,10 +401,10 @@ function getNodeMetaLine(item: TopologyNodeView): string {
                   v-for="item in group.nodes"
                   :key="item.node.uuid"
                   class="inline-flex max-w-[9rem] items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px]"
-                  :class="item.node.online ? 'bg-green-500/10 text-green-600' : 'bg-red-500/10 text-red-500'"
+                  :class="item.node.online ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'"
                   :title="getNodeMetaLine(item)"
                 >
-                  <span class="size-1.5 rounded-full" :class="item.node.online ? 'bg-green-600' : 'bg-red-500'" />
+                  <span class="size-1.5 rounded-full" :class="item.node.online ? 'bg-success' : 'bg-destructive'" />
                   <span class="truncate">{{ item.node.name }}</span>
                 </span>
               </div>
@@ -431,7 +431,7 @@ function getNodeMetaLine(item: TopologyNodeView): string {
       <div class="grid gap-4 lg:grid-cols-2">
         <div v-for="item in rootTagNodes" :key="item.node.uuid" class="rounded-xl border border-border/60 bg-background/55 p-3">
           <div class="flex items-center gap-2">
-            <span class="size-2 rounded-full" :class="item.node.online ? 'bg-green-600' : 'bg-red-500'" />
+            <span class="size-2 rounded-full" :class="item.node.online ? 'bg-success' : 'bg-destructive'" />
             <div class="min-w-0 flex-1">
               <div class="truncate text-sm font-semibold">
                 {{ item.node.name }}
@@ -448,7 +448,7 @@ function getNodeMetaLine(item: TopologyNodeView): string {
             <div v-for="child in downstreamByUuid.get(item.node.uuid)" :key="child.node.uuid" class="mb-2 last:mb-0 rounded-lg bg-slate-500/5 p-2">
               <div class="flex items-center gap-2 text-sm">
                 <Icon icon="tabler:corner-down-right" width="14" height="14" class="text-muted-foreground" />
-                <span class="size-1.5 rounded-full" :class="child.node.online ? 'bg-green-600' : 'bg-red-500'" />
+                <span class="size-1.5 rounded-full" :class="child.node.online ? 'bg-success' : 'bg-destructive'" />
                 <span class="truncate font-medium">{{ child.node.name }}</span>
               </div>
               <div class="ml-8 truncate text-xs text-muted-foreground">

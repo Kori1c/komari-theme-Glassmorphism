@@ -282,7 +282,7 @@ const remainingTimeValueClass = computed(() => {
     return 'text-orange-600 dark:text-orange-400'
   if (status === 'long_term')
     return 'text-muted-foreground'
-  return 'text-emerald-600 dark:text-emerald-400'
+  return 'text-success'
 })
 
 function usagePercentage(used: number, total: number): number | null {
@@ -466,10 +466,10 @@ const trafficProgressStyle = computed(() => ({
 const trafficProgressClass = computed(() => {
   const p = trafficUsedPercentage.value
   if (p >= 80)
-    return 'bg-red-500/30'
+    return 'bg-destructive/30'
   if (p >= 60)
-    return 'bg-amber-500/25'
-  return 'bg-emerald-500/20'
+    return 'bg-warning/25'
+  return 'bg-success/20'
 })
 
 const metricCards = computed<MetricCard[]>(() => appStore.detailMetricCardOrder.map(getDetailMetricCard))
@@ -725,7 +725,7 @@ const metricCards = computed<MetricCard[]>(() => appStore.detailMetricCardOrder.
                   <span class="text-xs sm:text-sm">总流量</span>
                   <Badge
                     v-for="proto in ipSupport" :key="proto" variant="outline"
-                    class="!text-[10px] rounded text-emerald-600 border-emerald-600/25 px-1 py-0 leading-none"
+                    class="!text-[10px] rounded text-success border-success/25 px-1 py-0 leading-none"
                   >
                     {{ proto }}
                   </Badge>
@@ -737,10 +737,10 @@ const metricCards = computed<MetricCard[]>(() => appStore.detailMetricCardOrder.
                 <span class="text-xs sm:text-sm break-all">{{ trafficUsageText }}</span>
                 <span v-if="hasPeak" class="text-[10px] text-muted-foreground/80 flex items-center gap-2 leading-none">
                   <span>近一天峰值</span>
-                  <span class="text-green-600 flex items-center gap-0.5">
+                  <span class="text-success flex items-center gap-0.5">
                     <Icon icon="tabler:chevron-up" width="10" height="10" />{{ formatBytesPerSecond(peakNetOut) }}
                   </span>
-                  <span class="text-blue-600 flex items-center gap-0.5">
+                  <span class="text-info flex items-center gap-0.5">
                     <Icon icon="tabler:chevron-down" width="10" height="10" />{{ formatBytesPerSecond(peakNetIn) }}
                   </span>
                 </span>

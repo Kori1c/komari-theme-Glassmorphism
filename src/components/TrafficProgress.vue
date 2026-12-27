@@ -66,16 +66,16 @@ const progressHeight = computed(() => {
 <template>
   <div class="traffic-progress">
     <div v-if="isDualColorMode" class="traffic-progress__rail bg-muted" :style="{ height: progressHeight }">
-      <div class="traffic-progress__fill bg-green-600" :style="{ width: `${uploadPercentage}%` }" />
+      <div class="traffic-progress__fill bg-success" :style="{ width: `${uploadPercentage}%` }" />
       <div
-        class="traffic-progress__fill traffic-progress__fill--last bg-blue-600"
+        class="traffic-progress__fill traffic-progress__fill--last bg-info"
         :style="{ width: `${downloadPercentage}%` }"
       />
     </div>
 
     <div v-else class="traffic-progress__rail bg-muted" :style="{ height: progressHeight }">
       <div
-        class="traffic-progress__fill traffic-progress__fill--last bg-green-600"
+        class="traffic-progress__fill traffic-progress__fill--last bg-success"
         :style="{ width: `${totalPercentage}%` }"
       />
     </div>
@@ -125,10 +125,10 @@ const progressHeight = computed(() => {
   justify-content: space-between;
   align-items: center;
   font-size: 12px;
-  color: hsl(var(--foreground) / 0.8);
+  color: color-mix(in oklch, var(--foreground) 80%, transparent);
 }
 
 .traffic-progress__indicator-detail {
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
 }
 </style>

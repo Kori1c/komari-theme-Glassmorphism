@@ -2,9 +2,9 @@
   "name": "Komari Glassmorphism TS",
   "short": "GlassmorphismTS",
   "description": "A Glassmorphism theme for Komari",
-  "version": "3.3.19",
+  "version": "3.4.0",
   "author": "sanrokamlan",
-  "url": "https://github.com/towersip/komari-theme-Glassmorphism",
+  "url": "https://github.com/Kori1c/komari-theme-Glassmorphism",
   "preview": "preview.png",
   "configuration": {
     "type": "managed",
@@ -39,7 +39,7 @@
       { "key": "hideAdminEntryWhenLoggedOut", "name": "隐藏后台入口", "type": "switch", "default": false, "help": "未登录时隐藏顶部后台管理入口" },
       { "key": "hidePriceWhenLoggedOut", "name": "未登录隐藏价格", "type": "switch", "default": false, "help": "未登录时隐藏节点卡片/列表中的价格、剩余价值和费用类卡片；在线天数仍会显示" },
       { "key": "providerAliases", "name": "厂商自定义别名", "type": "string", "default": "", "help": "格式：Provider:alias1,alias2;Provider2:alias。" },
-      { "key": "exportSecondaryPassword", "name": "导出二级密码", "type": "string", "default": "", "help": "可选。设置后，快照导出在已登录基础上还需要输入该二级密码；留空则只校验登录。" },
+      { "key": "exportSecondaryPassword", "name": "导出二级密码", "type": "string", "default": "", "help": "可选（仅前端防误触口令，会随公开主题配置下发，请勿复用真实密码）。设置后导出快照需额外输入该口令。" },
       { "key": "disablePageAnimation", "name": "减弱过渡动画", "type": "switch", "default": false, "help": "减少页面过渡动画效果，提升访问速度和响应性" },
 
       { "name": "05 · 节点卡片、列表与快捷控制", "type": "title" },

@@ -759,7 +759,7 @@ onBeforeUnmount(() => {
           <TabsList class="w-max h-8 bg-background/50 backdrop-blur-xl rounded-md">
             <TabsTrigger
               v-for="view in availableViews" :key="view.label" :value="view.label"
-              class="h-6.5 flex-none shrink-0 text-xs border-none data-[state=active]:text-green-600 shadow-none rounded-sm"
+              class="h-6.5 flex-none shrink-0 text-xs border-none data-[state=active]:text-selection shadow-none rounded-sm"
             >
               {{ view.label }}
             </TabsTrigger>
@@ -769,14 +769,14 @@ onBeforeUnmount(() => {
         <div class="flex gap-2 items-center">
           <Button
             variant="ghost" size="xs" class="h-7 rounded-sm bg-background/50 hover:bg-background border-none"
-            :class="selectedTaskIds.length === tasks.length ? 'shadow-[0_0_0_2px] shadow-green-600/10 text-green-600' : ''"
+            :class="selectedTaskIds.length === tasks.length ? 'shadow-[0_0_0_2px] shadow-selection/10 text-selection' : ''"
             @click="showAllTasks"
           >
             全选
           </Button>
           <Button
             variant="ghost" size="xs" class="h-7 rounded-sm bg-background/50 hover:bg-background border-none"
-            :class="!selectedTaskIds.length && 'shadow-[0_0_0_2px] shadow-green-600/10 text-green-600'"
+            :class="!selectedTaskIds.length && 'shadow-[0_0_0_2px] shadow-selection/10 text-selection'"
             @click="hideAllTasks"
           >
             全不选
@@ -820,7 +820,7 @@ onBeforeUnmount(() => {
 
     <!-- 内容区域 -->
     <Spinner :show="loading" content-class="flex flex-col gap-4">
-      <div v-if="error" class="text-red-500 py-8 text-center">
+      <div v-if="error" class="text-destructive py-8 text-center">
         {{ error }}
       </div>
       <div v-else-if="tasks.length === 0 && !loading" class="py-8">
@@ -933,7 +933,7 @@ onBeforeUnmount(() => {
             <div class="flex gap-2 items-center">
               <Button
                 variant="ghost" size="xs" class="h-7 rounded-sm bg-background/50 hover:bg-background border-none"
-                :class="cutPeak && 'shadow-[0_0_0_2px] shadow-green-600/10 text-green-600'" @click="cutPeak = !cutPeak"
+                :class="cutPeak && 'shadow-[0_0_0_2px] shadow-selection/10 text-selection'" @click="cutPeak = !cutPeak"
               >
                 平滑峰值
               </Button>

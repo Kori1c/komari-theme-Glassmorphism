@@ -270,7 +270,7 @@ watch(
               @click="activeNodeId = node.uuid"
             >
               <div class="flex items-center gap-2">
-                <span class="size-2 shrink-0 rounded-full" :class="node.online ? 'bg-emerald-500' : 'bg-muted-foreground/40'" />
+                <span class="size-2 shrink-0 rounded-full" :class="node.online ? 'bg-success' : 'bg-muted-foreground/40'" />
                 <span class="min-w-0 flex-1 truncate text-sm font-medium">{{ node.name }}</span>
                 <Badge v-if="taskCountForNode(node.uuid) > 0" variant="default" class="h-5 px-1.5 text-[10px]">
                   {{ taskCountForNode(node.uuid) }}/{{ TASK_LIMIT }}

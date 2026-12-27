@@ -21,6 +21,7 @@ const CACHE_PREFIX = 'komari-theme-emerald:ipgeo'
 const CACHE_VERSION = 3
 const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000 // 30 天
 const NEGATIVE_CACHE_TTL_MS = 6 * 60 * 60 * 1000 // 6 小时
+const MAX_CACHE_ENTRIES = 200
 const IP_GEO_TIMEOUT_MS = 5000
 const PROVIDER_BACKOFF_BASE_MS = 60 * 1000
 const PROVIDER_BACKOFF_MAX_MS = 30 * 60 * 1000
@@ -91,11 +92,69 @@ function writeNegativeCache(ip: string): void {
   writeCacheEntry(ip, { version: CACHE_VERSION, updatedAt: Date.now(), geo: null, negative: true })
 }
 
+function pruneGeoCache(): void {
+  if (typeof window === 'undefined')
+    return
+
+  try {
+    const prefix = `${CACHE_PREFIX}:`
+    const now = Date.now()
+    const validEntries: Array<{ key: string, updatedAt: number }> = []
+    const keysToRemove: string[] = []
+
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i)
+      if (!key || !key.startsWith(prefix))
+        continue
+
+      try {
+        const raw = window.localStorage.getItem(key)
+        if (!raw) {
+          keysToRemove.push(key)
+          continue
+        }
+        const parsed = JSON.parse(raw) as Partial<CacheEntry>
+        const ttl = parsed.negative ? NEGATIVE_CACHE_TTL_MS : CACHE_TTL_MS
+        if (
+          parsed.version !== CACHE_VERSION
+          || typeof parsed.updatedAt !== 'number'
+          || !Number.isFinite(parsed.updatedAt)
+          || now - parsed.updatedAt > ttl
+        ) {
+          keysToRemove.push(key)
+          continue
+        }
+        validEntries.push({ key, updatedAt: parsed.updatedAt })
+      }
+      catch {
+        keysToRemove.push(key)
+      }
+    }
+
+    if (validEntries.length > MAX_CACHE_ENTRIES) {
+      validEntries.sort((a, b) => a.updatedAt - b.updatedAt)
+      const overflow = validEntries.length - MAX_CACHE_ENTRIES
+      for (let i = 0; i < overflow; i++) {
+        const entry = validEntries[i]
+        if (entry)
+          keysToRemove.push(entry.key)
+      }
+    }
+
+    for (const key of keysToRemove)
+      window.localStorage.removeItem(key)
+  }
+  catch {
+    // 忽略清理失败（隐私模式 / 存储不可用）
+  }
+}
+
 function writeCacheEntry(ip: string, entry: CacheEntry): void {
   if (typeof window === 'undefined')
     return
   try {
     window.localStorage.setItem(cacheKey(ip), JSON.stringify(entry))
+    pruneGeoCache()
   }
   catch {
     // 忽略写盘失败（隐私模式 / 配额已满）

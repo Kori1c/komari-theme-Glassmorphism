@@ -1,6 +1,7 @@
 import type { NodeData } from '@/stores/nodes'
 import type { IpGeo } from '@/utils/ipGeoHelper'
 import { computed, ref, watch } from 'vue'
+import { useAppStore } from '@/stores/app'
 import { useNodesStore } from '@/stores/nodes'
 import { formatCityNameZh } from '@/utils/cityNameHelper'
 import { getCoordByCode, getCountryCodeFromRegion } from '@/utils/geoHelper'
@@ -34,6 +35,7 @@ const IP_GEO_LOOKUP_BATCH_SIZE = 8
 const IP_GEO_RETRY_INTERVAL_MS = 10 * 60 * 1000
 
 export function useNodeGeoClusters(options: UseNodeGeoClustersOptions = {}) {
+  const appStore = useAppStore()
   const nodesStore = useNodesStore()
 
   const displayNodes = computed(() => options.nodes?.() ?? nodesStore.visibleNodes)
@@ -41,6 +43,9 @@ export function useNodeGeoClusters(options: UseNodeGeoClustersOptions = {}) {
   const failedIpAttempts = new Map<string, number>()
 
   async function resolveNodeCities(nodes: NodeData[]): Promise<void> {
+    if (!appStore.privateFeaturesAllowed)
+      return
+
     const ips: string[] = []
     const seenIps = new Set<string>()
     const now = Date.now()
@@ -163,7 +168,7 @@ export function useNodeGeoClusters(options: UseNodeGeoClustersOptions = {}) {
     .filter(Boolean)
     .join('|'))
 
-  watch(nodeIpSignature, () => {
+  watch([nodeIpSignature, () => appStore.privateFeaturesAllowed], () => {
     void resolveNodeCities(displayNodes.value)
   }, { immediate: true })
 

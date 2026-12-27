@@ -127,12 +127,12 @@ const clusterMarkers = computed<ClusterMarker[]>(() => regionClusters.value.map(
         </svg>
 
         <div class="absolute left-3 top-3 z-10 flex items-center gap-2 rounded-full border border-sky-100/35 bg-background/55 px-2.5 py-1 text-[10px] font-medium text-muted-foreground shadow-lg shadow-sky-950/10 backdrop-blur-xl md:left-4 md:top-4">
-          <span class="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-300">
-            <span class="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgb(52_211_153/0.85)]" />
+          <span class="inline-flex items-center gap-1 text-success">
+            <span class="size-1.5 rounded-full bg-success" />
             {{ onlineServers }} ONLINE
           </span>
-          <span v-if="offlineServers > 0" class="inline-flex items-center gap-1 text-rose-500 dark:text-rose-300">
-            <span class="size-1.5 rounded-full bg-rose-400 shadow-[0_0_10px_rgb(251_113_133/0.7)]" />
+          <span v-if="offlineServers > 0" class="inline-flex items-center gap-1 text-destructive">
+            <span class="size-1.5 rounded-full bg-destructive" />
             {{ offlineServers }} OFF
           </span>
         </div>

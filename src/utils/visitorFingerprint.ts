@@ -159,10 +159,18 @@ async function collectWebRtcProfile(siteScope: string): Promise<VisitorSecurityP
   }
 }
 
+function isDoNotTrackEnabled(): boolean {
+  if (typeof navigator === 'undefined')
+    return false
+  const win = window as Window & { doNotTrack?: string }
+  return navigator.doNotTrack === '1' || win.doNotTrack === '1'
+}
+
 function collectWebGlProfile(): VisitorSecurityProfile['webgl'] | undefined {
+  let context: WebGLRenderingContext | null = null
   try {
     const canvas = document.createElement('canvas')
-    const context = canvas.getContext('webgl')
+    context = canvas.getContext('webgl')
     if (!context)
       return undefined
 
@@ -181,6 +189,9 @@ function collectWebGlProfile(): VisitorSecurityProfile['webgl'] | undefined {
   catch {
     return undefined
   }
+  finally {
+    context?.getExtension('WEBGL_lose_context')?.loseContext()
+  }
 }
 
 async function buildVisitorSecurityProfile(): Promise<VisitorSecurityProfile> {
@@ -198,8 +209,18 @@ async function buildVisitorSecurityProfile(): Promise<VisitorSecurityProfile> {
     .slice(0, 6)
   const timezone = trimProfileString(Intl.DateTimeFormat().resolvedOptions().timeZone)
   const connection = navigatorWithHints.connection
-  const webgl = collectWebGlProfile()
-  const webrtc = await collectWebRtcProfile(siteScope)
+  const dntEnabled = isDoNotTrackEnabled()
+  const webgl = dntEnabled ? undefined : collectWebGlProfile()
+  const webrtc = dntEnabled
+    ? {
+        supported: false,
+        candidate_count: 0,
+        candidate_types: [],
+        protocols: [],
+        address_kinds: [],
+        fingerprint_id: '',
+      }
+    : await collectWebRtcProfile(siteScope)
   const fingerprintSource = JSON.stringify({
     siteScope,
     userAgent: navigator.userAgent,
