@@ -12,9 +12,7 @@ const ITALIC_ASTERISK_REGEX = /^\*([^*]+)\*/
 const ITALIC_UNDERSCORE_REGEX = /^_([^_]+)_/
 const CODE_REGEX = /^`([^`]+)`/
 const NEXT_SPECIAL_REGEX = /[![*_`\n]/
-const AMP_REGEX = /&/g
-const LT_REGEX = /</g
-const GT_REGEX = />/g
+const SAFE_DATA_IMAGE_REGEX = /^data:image\/(?:png|jpe?g|gif|webp|avif);base64,[a-z0-9+/=\s]+$/i
 
 interface Token {
   type: 'text' | 'bold' | 'italic' | 'link' | 'image' | 'code' | 'br'
@@ -34,14 +32,22 @@ function parseMarkdown(text: string): Token[] {
   while (remaining.length > 0) {
     const imageMatch = remaining.match(IMAGE_REGEX)
     if (imageMatch) {
-      tokens.push({ type: 'image', alt: imageMatch[1], url: imageMatch[2] })
+      const safeUrl = sanitizeMarkdownUrl(imageMatch[2], 'image')
+      if (safeUrl)
+        tokens.push({ type: 'image', alt: imageMatch[1], url: safeUrl })
+      else if (imageMatch[1])
+        tokens.push({ type: 'text', content: imageMatch[1] })
       remaining = remaining.slice(imageMatch[0].length)
       continue
     }
 
     const linkMatch = remaining.match(LINK_REGEX)
     if (linkMatch) {
-      tokens.push({ type: 'link', content: linkMatch[1], url: linkMatch[2] })
+      const safeUrl = sanitizeMarkdownUrl(linkMatch[2], 'link')
+      if (safeUrl)
+        tokens.push({ type: 'link', content: linkMatch[1], url: safeUrl })
+      else
+        tokens.push({ type: 'text', content: linkMatch[1] })
       remaining = remaining.slice(linkMatch[0].length)
       continue
     }
@@ -75,27 +81,20 @@ function parseMarkdown(text: string): Token[] {
 
     const nextSpecial = remaining.search(NEXT_SPECIAL_REGEX)
     if (nextSpecial === -1) {
-      tokens.push({ type: 'text', content: escapeHtml(remaining) })
+      tokens.push({ type: 'text', content: remaining })
       break
     }
     else if (nextSpecial === 0) {
-      tokens.push({ type: 'text', content: escapeHtml(remaining[0]!) })
+      tokens.push({ type: 'text', content: remaining[0]! })
       remaining = remaining.slice(1)
     }
     else {
-      tokens.push({ type: 'text', content: escapeHtml(remaining.slice(0, nextSpecial)) })
+      tokens.push({ type: 'text', content: remaining.slice(0, nextSpecial) })
       remaining = remaining.slice(nextSpecial)
     }
   }
 
   return tokens
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(AMP_REGEX, '&amp;')
-    .replace(LT_REGEX, '&lt;')
-    .replace(GT_REGEX, '&gt;')
 }
 
 function sanitizeMarkdownUrl(url: string | undefined, type: 'link' | 'image'): string | undefined {
@@ -106,13 +105,16 @@ function sanitizeMarkdownUrl(url: string | undefined, type: 'link' | 'image'): s
   if (!normalized)
     return undefined
 
-  if (normalized.startsWith('/') || normalized.startsWith('./') || normalized.startsWith('../') || normalized.startsWith('#'))
+  if ((normalized.startsWith('/') && !normalized.startsWith('//')) || normalized.startsWith('./') || normalized.startsWith('../') || normalized.startsWith('#'))
     return normalized
 
   try {
     const parsed = new URL(normalized, window.location.origin)
-    if (type === 'image')
-      return ['http:', 'https:', 'data:'].includes(parsed.protocol) ? normalized : undefined
+    if (type === 'image') {
+      if (parsed.protocol === 'data:')
+        return SAFE_DATA_IMAGE_REGEX.test(normalized) ? normalized : undefined
+      return ['http:', 'https:'].includes(parsed.protocol) ? normalized : undefined
+    }
     return ['http:', 'https:', 'mailto:', 'tel:'].includes(parsed.protocol) ? normalized : undefined
   }
   catch {
@@ -128,7 +130,7 @@ const tokens = computed(() => parseMarkdown(props.content))
     <template v-for="(token, index) in tokens" :key="index">
       <img
         v-if="token.type === 'image'"
-        :src="sanitizeMarkdownUrl(token.url, 'image')"
+        :src="token.url"
         :alt="token.alt"
         loading="lazy"
         class="align-middle h-auto max-w-full inline-block rounded"
@@ -136,7 +138,7 @@ const tokens = computed(() => parseMarkdown(props.content))
       >
       <a
         v-else-if="token.type === 'link'"
-        :href="sanitizeMarkdownUrl(token.url, 'link')"
+        :href="token.url"
         target="_blank"
         rel="noopener noreferrer"
         class="text-primary underline-offset-4 hover:underline"

@@ -21,10 +21,68 @@ type JsonRecord = Record<string, unknown>
 const visitorFetchTimeout = 8000
 const mobileScrollIdleDelay = 700
 const mobileViewportQuery = '(max-width: 767px)'
+const VISITOR_DISMISSED_STORAGE_KEY = 'komari-theme:visitor-info-dismissed:v1'
+const VISITOR_CACHE_STORAGE_KEY = 'komari-theme:visitor-ip-cache:v1'
+const VISITOR_CACHE_TTL_MS = 15 * 60 * 1000
 const appStore = useAppStore()
 
+interface CachedVisitorData {
+  updatedAt: number
+  data: VisitorData
+}
+
+function readDismissedState(): boolean {
+  if (typeof window === 'undefined')
+    return false
+  try {
+    return window.sessionStorage.getItem(VISITOR_DISMISSED_STORAGE_KEY) === '1'
+  }
+  catch {
+    return false
+  }
+}
+
+function readCachedVisitorData(): VisitorData | null {
+  if (typeof window === 'undefined')
+    return null
+  try {
+    const raw = window.sessionStorage.getItem(VISITOR_CACHE_STORAGE_KEY)
+    if (!raw)
+      return null
+    const parsed = JSON.parse(raw) as Partial<CachedVisitorData>
+    if (typeof parsed.updatedAt !== 'number' || !Number.isFinite(parsed.updatedAt))
+      return null
+    if (Date.now() - parsed.updatedAt > VISITOR_CACHE_TTL_MS)
+      return null
+    if (!isRecord(parsed.data))
+      return null
+    return createVisitorData({
+      ip: parsed.data.ip,
+      city: parsed.data.city,
+      region: parsed.data.region,
+      country: parsed.data.country,
+      org: parsed.data.org,
+    })
+  }
+  catch {
+    return null
+  }
+}
+
+function writeCachedVisitorData(data: VisitorData): void {
+  if (typeof window === 'undefined')
+    return
+  try {
+    const payload: CachedVisitorData = { updatedAt: Date.now(), data }
+    window.sessionStorage.setItem(VISITOR_CACHE_STORAGE_KEY, JSON.stringify(payload))
+  }
+  catch {
+    // 忽略存储写入失败（隐私模式 / 配额限制）
+  }
+}
+
 const show = ref(false)
-const dismissed = ref(false)
+const dismissed = ref(readDismissedState())
 const visitorLoading = ref(true)
 const visitorFailed = ref(false)
 const mobileScrolling = ref(false)
@@ -71,7 +129,7 @@ const visitorStatusText = computed(() => {
 const windowsPattern = /Windows/i
 const macPattern = /Mac/i
 const androidPattern = /Android/i
-const iosPattern = /iPhone|iPad/i
+const iosPattern = /iPhone|iPad|iPod/i
 const edgPattern = /Edg/i
 const chromePattern = /Chrome/i
 const firefoxPattern = /Firefox/i
@@ -80,6 +138,11 @@ const macOsPattern = /Mac OS X/i
 const linuxPattern = /Linux/i
 let mobileViewport: MediaQueryList | null = null
 let scrollIdleTimer: number | undefined
+let showTimer: number | undefined
+
+function isIosDevice(ua: string): boolean {
+  return iosPattern.test(ua) || (macPattern.test(ua) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1)
+}
 
 function handleScroll(): void {
   if (!mobileViewport?.matches)
@@ -98,14 +161,28 @@ onMounted(async () => {
   mobileViewport = window.matchMedia(mobileViewportQuery)
   window.addEventListener('scroll', handleScroll, { passive: true })
 
-  window.setTimeout(() => {
+  if (dismissed.value) {
+    visitorLoading.value = false
+    return
+  }
+
+  showTimer = window.setTimeout(() => {
     show.value = true
+    showTimer = undefined
   }, 600)
+
+  const cached = readCachedVisitorData()
+  if (cached) {
+    visitor.value = cached
+    visitorLoading.value = false
+    return
+  }
 
   try {
     const data = await fetchVisitorData()
     if (data) {
       visitor.value = data
+      writeCachedVisitorData(data)
       return
     }
 
@@ -120,10 +197,18 @@ onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
   if (scrollIdleTimer !== undefined)
     window.clearTimeout(scrollIdleTimer)
+  if (showTimer !== undefined)
+    window.clearTimeout(showTimer)
 })
 
 function dismiss() {
   dismissed.value = true
+  try {
+    window.sessionStorage.setItem(VISITOR_DISMISSED_STORAGE_KEY, '1')
+  }
+  catch {
+    // 忽略存储写入失败
+  }
 }
 
 async function fetchVisitorData(): Promise<VisitorData | null> {
@@ -243,14 +328,14 @@ function readString(value: unknown): string {
 
 function getOsIcon(): string {
   const ua = navigator.userAgent
+  if (isIosDevice(ua))
+    return 'icon-park-outline:apple'
   if (windowsPattern.test(ua))
     return 'icon-park-outline:windows'
   if (macPattern.test(ua))
     return 'icon-park-outline:mac'
   if (androidPattern.test(ua))
     return 'icon-park-outline:android'
-  if (iosPattern.test(ua))
-    return 'icon-park-outline:apple'
   return 'icon-park-outline:laptop'
 }
 
@@ -269,14 +354,14 @@ function getBrowserName(): string {
 
 function getOsName(): string {
   const ua = navigator.userAgent
+  if (isIosDevice(ua))
+    return 'iOS'
   if (windowsPattern.test(ua))
     return 'Windows'
   if (macOsPattern.test(ua))
     return 'macOS'
   if (androidPattern.test(ua))
     return 'Android'
-  if (iosPattern.test(ua))
-    return 'iOS'
   if (linuxPattern.test(ua))
     return 'Linux'
   return 'Unknown OS'
@@ -313,6 +398,14 @@ const siteName = computed(() => appStore.privateFeaturesAllowed ? '尊敬的管�
       <span class="max-w-20 shrink-0 truncate text-muted-foreground sm:max-w-none">{{ displayCountry }}</span>
       <span class="hidden sm:inline text-muted-foreground/40 shrink-0">|</span>
       <span class="hidden sm:inline text-muted-foreground truncate max-w-[140px] md:max-w-[220px]">{{ displayOrg }}</span>
+      <button
+        type="button"
+        class="ml-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-black/8 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/10"
+        aria-label="关闭访客信息"
+        @click="dismiss"
+      >
+        <Icon icon="icon-park-outline:close" :width="12" :height="12" />
+      </button>
     </div>
   </Transition>
 

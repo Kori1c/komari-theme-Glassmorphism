@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import { computed, inject, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -106,21 +106,25 @@ const sitename = computed(() => appStore.publicSettings?.sitename || 'Komari Mon
   <!-- 访客 IP 组件，全局悬浮 -->
   <VisitorInfo v-if="!appStore.loading && appStore.visitorInfoEnabled" />
 
-  <div
+  <header
     data-app-header
+    :data-scrolled="isScrolled ? 'true' : 'false'"
     class="app-header transition-all duration-200 top-0 sticky z-10 border-b border-transparent"
-    :class="isScrolled ? '!border-slate-500/10 backdrop-blur-lg' : 'bg-transparent'"
+    :class="!isScrolled && 'bg-transparent'"
   >
     <div data-app-header-content class="app-header-content flex-between h-14 max-w-[1280px] mx-auto">
-      <div class="flex items-center gap-3 cursor-pointer" @click="router.push('/')">
+      <RouterLink
+        to="/"
+        class="flex items-center gap-3 rounded-md text-inherit no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <Avatar class="size-8">
           <AvatarImage :src="siteFavicon" :alt="sitename" />
           <AvatarFallback>{{ sitename.slice(0, 1) }}</AvatarFallback>
         </Avatar>
-        <h3 class="m-0 text-lg font-semibold">
+        <span class="m-0 text-lg font-semibold">
           {{ sitename }}
-        </h3>
-      </div>
+        </span>
+      </RouterLink>
       <TooltipProvider :delay-duration="200">
         <div class="flex items-center gap-2">
           <Tooltip v-for="button in actionButtons" :key="button.action">
@@ -141,7 +145,7 @@ const sitename = computed(() => appStore.publicSettings?.sitename || 'Komari Mon
         </div>
       </TooltipProvider>
     </div>
-  </div>
+  </header>
 </template>
 
 <style scoped>

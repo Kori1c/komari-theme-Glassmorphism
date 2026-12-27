@@ -1,8 +1,17 @@
 <script setup lang="ts">
+import { useDocumentVisibility, usePreferredReducedMotion } from '@vueuse/core'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useAppStore } from '@/stores/app'
 
+const CSS_URL_ESCAPE_REGEX = /["\\\n\r]/g
+
+function formatCssUrl(url: string): string {
+  return `url("${url.replace(CSS_URL_ESCAPE_REGEX, '\\$&')}")`
+}
+
 const appStore = useAppStore()
+const documentVisibility = useDocumentVisibility()
+const preferredReducedMotion = usePreferredReducedMotion()
 
 const isLoaded = ref(false)
 const hasError = ref(false)
@@ -15,7 +24,9 @@ const showBackgroundOverlay = computed(() => appStore.backgroundOverlay > 0)
 
 const backgroundStyle = computed(() => {
   const blur = appStore.backgroundBlur
+  const bleed = blur > 0 ? Math.min(Math.ceil(blur * 2), 120) : 0
   return {
+    inset: bleed > 0 ? `-${bleed}px` : '0px',
     filter: blur > 0 ? `blur(${blur}px)` : 'none',
     opacity: appStore.backgroundType === 'video' && !isLoaded.value ? 0 : 1,
   }
@@ -87,6 +98,27 @@ function loadImage(url: string) {
 
 const videoRef = ref<HTMLVideoElement | null>(null)
 
+const shouldPlayVideo = computed(() =>
+  showBackground.value
+  && backgroundType.value === 'video'
+  && isLoaded.value
+  && !hasError.value
+  && documentVisibility.value === 'visible'
+  && !appStore.disablePageAnimation
+  && preferredReducedMotion.value !== 'reduce',
+)
+
+function syncVideoPlayback() {
+  const video = videoRef.value
+  if (!video)
+    return
+
+  if (shouldPlayVideo.value)
+    void video.play().catch(() => {})
+  else
+    video.pause()
+}
+
 function resetBackgroundState() {
   clearImageLoader()
 
@@ -103,11 +135,14 @@ function resetBackgroundState() {
 function handleVideoLoaded() {
   isLoaded.value = true
   hasError.value = false
+  syncVideoPlayback()
 }
 function handleVideoError() {
   isLoaded.value = false
   hasError.value = true
 }
+
+watch([shouldPlayVideo, videoRef], syncVideoPlayback)
 
 watch([showBackground, currentUrl, backgroundType], ([enabled, url, type]) => {
   if (!enabled || !url) {
@@ -146,14 +181,14 @@ onUnmounted(() => {
         <div
           v-if="backgroundType === 'image'"
           class="background-image"
-          :style="{ backgroundImage: `url(${currentUrl})` }"
+          :style="{ backgroundImage: formatCssUrl(currentUrl) }"
         />
         <video
           v-else-if="backgroundType === 'video'"
           ref="videoRef"
           class="background-video"
           :src="currentUrl ?? undefined"
-          autoplay
+          :autoplay="shouldPlayVideo"
           loop
           muted
           preload="auto"

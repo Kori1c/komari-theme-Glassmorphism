@@ -18,6 +18,11 @@ const router = createRouter({
       name: 'theme-ping-settings',
       component: () => import('@/views/ThemePingSettings.vue'),
     },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/views/NotFoundView.vue'),
+    },
   ],
 })
 

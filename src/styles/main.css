@@ -270,7 +270,8 @@ html.legacy-webkit body {
 
 html.legacy-webkit .node-card,
 html.legacy-webkit .bg-card,
-html.legacy-webkit [data-slot='card'] {
+html.legacy-webkit [data-slot='card'],
+html.legacy-webkit header[data-scrolled='true'] {
   background-color: var(--card) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
@@ -413,16 +414,16 @@ html.legacy-webkit [data-slot='card'] {
 
 /* ===== Header ===== */
 
-header {
+header[data-scrolled='true'] {
   background-color: var(--glass-light-header, rgb(241 245 249 / 0.76)) !important;
   backdrop-filter: blur(14px) saturate(150%) !important;
   -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
-  border-bottom: 1px solid rgb(226 232 240 / 0.58) !important;
+  border-bottom: 1px solid var(--glass-light-border, rgb(226 232 240 / 0.58)) !important;
 }
 
-.dark header {
+.dark header[data-scrolled='true'] {
   background-color: var(--glass-dark-header, rgb(10 14 22 / 0.76)) !important;
-  border-bottom: 1px solid rgb(255 255 255 / 0.08) !important;
+  border-bottom: 1px solid var(--glass-dark-border, rgb(255 255 255 / 0.12)) !important;
 }
 
 /* ===== 顶部统计栏 ===== */
@@ -476,18 +477,18 @@ header {
     background-color: color-mix(in srgb, var(--glass-dark-card-hover, #0f0f19) 94%, black) !important;
   }
 
-  header,
+  header[data-scrolled='true'],
   .bg-background {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
 
-  header {
-    background-color: rgb(226 232 240 / 0.88) !important;
+  header[data-scrolled='true'] {
+    background-color: color-mix(in srgb, var(--glass-light-header, #e2e8f0) 88%, rgb(226 232 240)) !important;
   }
 
-  .dark header {
-    background-color: rgb(10 10 20 / 0.9) !important;
+  .dark header[data-scrolled='true'] {
+    background-color: color-mix(in srgb, var(--glass-dark-header, #0b1020) 90%, black) !important;
   }
 
   .bg-background {
